@@ -1,0 +1,25 @@
+name: trigger-e2e
+# STAM-459: a merge to Dev or main here starts STAM-platform's full e2e run
+# on the same branch, across every repo. workflow_dispatch runs that
+# branch's own copy of e2e.yml, so Dev tests Dev and main tests main.
+on:
+  push:
+    branches: [Dev, main]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start STAM-platform e2e on ${{ github.ref_name }}
+        env:
+          # Org secret: fine-grained PAT, STAM-platform only, Actions read+write.
+          # GITHUB_TOKEN can't start workflows in another repository.
+          GH_TOKEN: ${{ secrets.E2E_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Org secret E2E_DISPATCH_TOKEN is missing, so the platform e2e was not started (STAM-459)"
+            exit 1
+          fi
+          gh workflow run e2e.yml -R stampede-io/STAM-platform --ref "${{ github.ref_name }}"
